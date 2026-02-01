@@ -29,3 +29,16 @@ func TestPlaceOrder_HappyPath(t *testing.T) {
 	}).Expect().Status(http.StatusOK).
 	JSON().Object().ContainsKey("order_id")
 }
+
+func TestCancelOrder_HappyPath(t *testing.T) {
+		u := url.URL {
+		Scheme: "http",
+		Host: host,
+	}
+
+	e := httpexpect.Default(t, u.String())
+
+	e.DELETE("/order").WithJSON(map[string]interface{}{
+		"order_id": 1,
+	}).Expect().Status(http.StatusOK)
+}

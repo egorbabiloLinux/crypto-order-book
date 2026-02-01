@@ -50,7 +50,7 @@ func main() {
 
 	router.Route("/order", func(r chi.Router) {
 		r.Post("/", place.New(log, storage))
-		r.Delete("/", cancel.New(log, postgres.NewStorageWrapper()))	
+		r.Delete("/", cancel.New(log, storage))	
 	})
 
 	server := http.Server {

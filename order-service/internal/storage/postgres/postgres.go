@@ -80,6 +80,14 @@ func (s *Storage) SaveOrder(
 	return id, nil
 }
 
-func (s *StorageWrapper)ChangeOrderStatus(orderId int64, status order.StatusType) error {
+func (s *Storage)ChangeOrderStatus(orderId int64, status order.StatusType) error {
+	op := "storage.postgres.ChangeOrderStatus"
+
+	query := `UPDATE orders SET order_status = $1 WHERE id = $2`
+
+	if _, err := s.DB.Exec(context.Background(), query, status, orderId); err != nil {
+		return fmt.Errorf("%s: %v", op, err)
+	} //TODO: handle the pgconn.CommandTag
+
 	return nil
 }
