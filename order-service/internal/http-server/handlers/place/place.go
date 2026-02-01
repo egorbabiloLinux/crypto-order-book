@@ -93,7 +93,7 @@ func New(log *slog.Logger, orderSaver OrderSaver) http.HandlerFunc {
 			return			
 		}
 
-		if req.Side.IsValid() {
+		if !req.Side.IsValid() {
 			log.Error("invalid order side", slog.String("side", string(req.Side)))
 
 			render.Status(r, http.StatusBadRequest)
@@ -101,7 +101,7 @@ func New(log *slog.Logger, orderSaver OrderSaver) http.HandlerFunc {
 			return				
 		}
 
-		if req.OrderType.IsValid() {
+		if !req.OrderType.IsValid() {
 			log.Error("invalid order type")
 
 			render.Status(r, http.StatusBadRequest)

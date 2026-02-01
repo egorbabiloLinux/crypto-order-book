@@ -8,8 +8,12 @@ import (
 	"order-service/internal/http-server/handlers/place"
 	mwLogger "order-service/internal/http-server/middlware/logger"
 	"order-service/internal/lib/logger/slWrap"
+
+	//"order-service/internal/storage"
 	"order-service/internal/storage/postgres"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -38,8 +42,14 @@ func main() {
 	router.Use(middleware.Recoverer)
 	router.Use(middleware.URLFormat)
 
+	storage, err := postgres.NewStorage(cfg.DB.URL)
+	if err != nil {
+		log.Error("failed to initialize storage", slWrap.Err(err))
+	}
+	defer storage.DB.Close()
+
 	router.Route("/order", func(r chi.Router) {
-		r.Post("/", place.New(log, postgres.NewStorageWrapper()))
+		r.Post("/", place.New(log, storage))
 		r.Delete("/", cancel.New(log, postgres.NewStorageWrapper()))	
 	})
 
@@ -56,6 +66,15 @@ func main() {
 
 		return
 	}
+
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+
+	go func() {
+		<- sigCh
+
+		//TODO: graceful shutdown
+	}()
 }
 
 func setupLogger(env string) *slog.Logger {

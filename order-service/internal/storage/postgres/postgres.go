@@ -12,30 +12,30 @@ import (
 )
 
 type Storage struct {
-	db *pgxpool.Pool
+	DB *pgxpool.Pool
 }
 
 type StorageWrapper struct {}
 
 func NewStorage(url string) (*Storage, error) {
 	const op = "storage.postgres.NewStorage"
-	db, err := pgxpool.New(context.Background(), url)
+	DB, err := pgxpool.New(context.Background(), url)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %v", op, err)
 	}
 
-	if err := db.Ping(context.Background()); err != nil {
+	if err := DB.Ping(context.Background()); err != nil {
 		return nil, fmt.Errorf("%s: %v", op, err)
 	}
 
-	return &Storage{db: db}, nil
+	return &Storage{DB: DB}, nil
 }
 
 func NewStorageWrapper() *StorageWrapper {
 	return &StorageWrapper{}
 }
 
-func (s *StorageWrapper) SaveOrder(
+func (s *Storage) SaveOrder(
 		userId 	  int64,
 		price     decimal.Decimal,
 		amount    decimal.Decimal,
@@ -46,7 +46,38 @@ func (s *StorageWrapper) SaveOrder(
 		createdAt time.Time,
 		updatedAt time.Time,
 ) (int64, error) {
-	return 1, nil
+	op := "storage.postgres.SaveOrder"
+
+	query := `INSERT INTO orders(
+		user_id, 
+		price, 
+		amount, 
+		remaining, 
+		side, 
+		order_type, 
+		order_status, 
+		created_at, 
+		updated_at
+		) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`
+
+	var id int64
+
+	err := s.DB.QueryRow(context.Background(), query, 
+		userId, 
+		price, 
+		amount,
+		remaining,
+		side,
+		orderType,
+		status,
+		createdAt,
+		updatedAt,
+	).Scan(&id)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %v", op, err)
+	}
+
+	return id, nil
 }
 
 func (s *StorageWrapper)ChangeOrderStatus(orderId int64, status order.StatusType) error {
